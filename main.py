@@ -1,8 +1,8 @@
 import argparse
 import os
 import json
+import sys
 from call_function import available_functions, call_function
-from prompts import system_prompt
 from prompts import system_prompt
 from dotenv import load_dotenv
 from openai import OpenAI
@@ -43,27 +43,42 @@ def main():
         {"role": "user", "content": args.user_prompt},
     ]
 
-    response = client.chat.completions.create(
-        model="openrouter/free",
-        messages=messages,
-        tools=available_functions,
-        temperature=0,
-    )
+    
+    for _ in range(20):
+        response = client.chat.completions.create(
+            model="openrouter/free",
+            messages=messages,
+            tools=available_functions,
+            temperature=0,
+        )
 
-    message = response.choices[0].message
+        message = response.choices[0].message
 
-    if message.tool_calls:
+        # Add the assistant's response to conversation history
+        messages.append(message)
+
+        # If there are no tool calls, the agent is finished
+        if not message.tool_calls:
+            print(f"Final response:\n{message.content}")
+            break
+
+        # Execute each requested function
         for tool_call in message.tool_calls:
             result_message = call_function(tool_call, args.verbose)
 
             if not result_message["content"]:
                 raise Exception("Tool call returned an empty result")
 
+            # Add the function result to conversation history
+            messages.append(result_message)
+
             if args.verbose:
                 print(f"-> {result_message['content']}")
 
     else:
-        print(message.content)
+        print("Error: Maximum iterations reached without a final response.")
+        sys.exit(1)
+
 
 if __name__ == "__main__":
     main()
