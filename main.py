@@ -1,5 +1,6 @@
 import argparse
 import os
+from prompts import system_prompt
 from dotenv import load_dotenv
 from openai import OpenAI
 
@@ -35,12 +36,14 @@ def main():
     )
 
     messages = [
+        {"role": "system", "content": system_prompt},
         {"role": "user", "content": args.user_prompt},
     ]
 
     response = client.chat.completions.create(
         model="openrouter/free",
         messages=messages,
+        temperature=0,
     )
 
     if response.usage is None:
@@ -50,7 +53,7 @@ def main():
         print(f"User prompt: {args.user_prompt}")
         print(f"Prompt tokens: {response.usage.prompt_tokens}")
         print(f"Response tokens: {response.usage.completion_tokens}")
-        
+
     print(response.choices[0].message.content)
 
 if __name__ == "__main__":
